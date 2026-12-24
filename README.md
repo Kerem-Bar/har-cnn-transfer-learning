@@ -1,4 +1,3 @@
-```markdown
 # Human Activity Recognition from RGB Images: A Comparative Evaluation of CNN Architectures
 
 An empirical Deep Learning research pipeline benchmarking four Convolutional Neural Network (CNN) architectures for four class Human Activity Recognition (HAR) from static RGB images (N = 18,000, Kaggle HAR dataset), progressing from from scratch CNNs to frozen and partially fine-tuned `MobileNetV2` transfer learning.
