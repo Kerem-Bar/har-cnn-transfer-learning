@@ -86,7 +86,7 @@ Adding depth, `BatchNormalization`, `GlobalAveragePooling2D`, and `batch_size=32
 
 | Confusion Matrix | Loss Curve | Accuracy Curve |
 | :---: | :---: | :---: |
-| ![](model%202%20cm.png) | ![](model_2_loss.png) | ![](model_2_accuracy.png) |
+| ![](model_2_cm.png) | ![](model_2_loss.png) | ![](model_2_accuracy.png) |
 
 | True \ Pred | Leisure | Social | Sport | Work |
 | --- | --- | --- | --- | --- |
