@@ -112,25 +112,52 @@ Recall is highest for `sport_activities` (`633/961`, `65.9%`) and moderate for `
 
 #### Key Takeaways and Motivation for Model 2
 Model 1's overall test accuracy of `49.75%` is anchored primarily by `sport_activities` (`73.43%` precision, `65.87%` recall) and `work_activities` (`59.54%` recall). However, the low recall of `leisure_activities` (`31.18%`) and `social_activities` (`39.78%`), together with their strong spillover into `work_activities` (reducing its precision to `42.84%`), indicates insufficient spatial and contextual feature discrimination in the baseline architecture. Model 2 therefore introduces targeted architectural modifications aimed at capturing richer spatial cues to reduce cross-class confusion.
-```
 
 
-### Model 2: `improved_same_conv4_bn_gap` (44.36% Test Acc, 1.2228 Loss)
 
-- **Setup & Details:** 4 convolutional layers (`same` padding), `BatchNormalization`, `GlobalAveragePooling2D`, `batch_size=32`, `lr=1e-3`, 249,700 trainable parameters.
-- **Conclusions:** Raised training accuracy to 52.37%, yet introduced sharp validation volatility (peaking at Epoch 5, spiking to `val_loss=2.6426` at Epoch 7, and halting at Epoch 8 with Epoch 5 weights restored). Mutual confusion across `leisure_activities`, `social_activities`, and `work_activities` lowered test accuracy below Model 1.
-- **Goal for Next Model (Model 3):** Replace from scratch feature extraction with pretrained ImageNet representations (`MobileNetV2` frozen backbone) to overcome small-sample/high-variance training limits.
+### Model 2: Deeper Regularized CNN Architecture (`improved_same_conv4_bn_gap`)
 
-| Confusion Matrix | Loss Curve | Accuracy Curve |
-| :---: | :---: | :---: |
-| ![](model_2_cm.png) | ![](model_2_loss.png) | ![](model_2_accuracy.png) |
+#### Architecture
+Sequential CNN (`improved_same_conv4_bn_gap`) over `(128, 128, 3)` RGB inputs (`X_train_norm` / `X_test_norm` normalized to `[0.0, 1.0]`):
+- **Convolutional & Pooling Stages:** Four `3×3` convolutional stages (`32 → 64 → 128 → 128` filters) with `padding="same"`, `use_bias=False`, `BatchNormalization`, and ReLU activations, with `MaxPooling2D((2, 2))` after the first, second, and fourth convolutional layers to preserve spatial dimensions longer.
+- **Classification Head:** `GlobalAveragePooling2D()` → `Dropout(0.3)` → `Dense(64, relu)` → `Dropout(0.2)` → `Dense(4, softmax)`.
+- **Parameters & Training Setup:** `250,404` total parameters (`249,700` trainable, `704` non-trainable). Trained with `Adam` (`lr=1e-3`), `sparse_categorical_crossentropy`, `validation_split=0.1`, `batch_size=32`, up to 10 epochs, `EarlyStopping` (`monitor="val_loss"`, `patience=3`, `restore_best_weights=True`), and `ModelCheckpoint(save_best_only=True)`.
+
+#### Results
+
+**Training Dynamics (Loss and Accuracy)**  
+Training accuracy increased steadily from `38.58%` (Epoch 1) to `52.37%` (Epoch 8), while training loss declined from `1.3065` to `1.0634`. Validation metrics fluctuated sharply—peaking at Epoch 5 (`val_loss=1.2264`, `val_accuracy=43.40%`) before spiking to `val_loss=2.6426` at Epoch 7. `EarlyStopping` halted training at Epoch 8 and restored the Epoch 5 weights, yielding a test loss of **1.2228** and a test accuracy of **44.36%** on the held-out test set (`N = 3,600`).
+
+| Loss Curve | Accuracy Curve |
+| :---: | :---: |
+| ![](model_2_loss.png) | ![](model_2_accuracy.png) |
+
+**Confusion Matrix and Classification Report**  
+Relative to Model 1, recall improved slightly for `work_activities` (`59.5% → 62.9%`, `603/959`) and `leisure_activities` (`31.2% → 35.0%`, `331/946`), while `sport_activities` precision rose (`73.4% → 78.7%`) at the cost of a sharp drop in recall (`65.9% → 45.0%`, `432/961`). Beyond spillover from `leisure_activities` into `work_activities` (`353` samples, `37.3%`), `social_activities` suffered heavy misrouting into both `leisure_activities` (`229`, `31.2%`) and `work_activities` (`226`, `30.8%`), alongside `leisure → social` confusion (`224`, `23.7%`) and `sport/work` spillover into `leisure_activities` (`274` and `199`).
+
+| Confusion Matrix |
+| :---: |
+| ![](model_2_cm.png) |
 
 | True \ Pred | Leisure | Social | Sport | Work |
-| --- | --- | --- | --- | --- |
+| --- | :---: | :---: | :---: | :---: |
 | **Leisure** | 331 (35.0%) | 224 (23.7%) | 38 (4.0%) | 353 (37.3%) |
 | **Social** | 229 (31.2%) | 231 (31.5%) | 48 (6.5%) | 226 (30.8%) |
 | **Sport** | 274 (28.5%) | 16 (1.7%) | 432 (45.0%) | 239 (24.9%) |
 | **Work** | 199 (20.8%) | 126 (13.1%) | 31 (3.2%) | 603 (62.9%) |
+
+| Activity Group | Precision | Recall | F1-Score | Support |
+| --- | :---: | :---: | :---: | :---: |
+| `leisure_activities` | 32.0% | 35.0% | 33.5% | 946 |
+| `social_activities` | 38.7% | 31.5% | 34.7% | 734 |
+| `sport_activities` | 78.7% | 45.0% | 57.2% | 961 |
+| `work_activities` | 42.4% | 62.9% | 50.7% | 959 |
+| **Accuracy** | | | **44.36%** | 3,600 |
+| **Macro avg** | 48.0% | 43.6% | 44.0% | 3,600 |
+| **Weighted avg** | 48.6% | 44.4% | 44.6% | 3,600 |
+
+#### Key Takeaways and Motivation for Model 3
+Although Model 2 achieved higher training accuracy than Model 1 (`52.37%` vs. `49.45%`), it did not translate into higher held-out test accuracy (`44.36%` vs. `49.75%`), largely due to validation volatility under `BatchNormalization`, `batch_size=32`, and a fixed `lr=1e-3`. Because both from-scratch CNNs remained below 50% test accuracy with substantial cross-class confusion, Model 3 transitions to transfer learning using a frozen ImageNet `MobileNetV2` backbone, with subsequent comparisons benchmarked primarily against Model 1.
 
 ### Model 3: `model_3_mobilenetv2_fe` (71.06% Test Acc, 0.6996 Loss)
 
