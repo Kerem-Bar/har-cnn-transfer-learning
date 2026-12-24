@@ -64,22 +64,57 @@ Source dataset: [Kaggle HAR Dataset with Label](https://www.kaggle.com/datasets/
 
 All four architectures were trained for up to 10 epochs with `Adam`, `sparse_categorical_crossentropy`, `validation_split=0.1`, and `EarlyStopping` (`monitor="val_loss"`, `patience=3`, `restore_best_weights=True`).
 
-### Model 1: `baseline_cnn` (49.75% Test Acc, 1.1304 Loss)
+### Model 1: Baseline CNN Architecture (`baseline_cnn`)
 
-- **Setup & Details:** From scratch CNN with 3 convolutional layers (`valid` padding), `batch_size=64`, `lr=1e-3`, 101,764 trainable parameters. Trained across all 10 epochs without triggering `EarlyStopping` (narrow train and validation accuracy gap of 1.53 percentage points at Epoch 10).
-- **Conclusions:** Clear underfitting rather than overfitting: the network captures coarse motion cues on `sport_activities` (65.9% recall) and moderate `work_activities` (59.5%), but `leisure_activities` (31.2%) and `social_activities` (39.8%) spill heavily into `work_activities` (37.9% and 31.2%).
-- **Goal for Next Model (Model 2):** Increase representational capacity and spatial retention (`same` padding, 4 conv blocks, `BatchNormalization`, `GlobalAveragePooling2D`, `batch_size=32`) to reduce underfitting.
+#### Architecture
+Sequential CNN (`baseline_cnn`) using `padding="valid"` over `(128, 128, 3)` RGB inputs normalized to `[0.0, 1.0]`:
+- **Convolutional & Pooling Stages:** Three `3×3` convolutional stages (`32 → 64 → 128` filters with ReLU activations; output shapes `126×126×32`, `61×61×64`, and `28×28×128`), with `MaxPooling2D((2, 2))` after the first two stages (`63×63×32` and `30×30×64`).
+- **Classification Head:** `GlobalAveragePooling2D()` forming a `(128,)` descriptor → `Dense(64, relu)` → `Dense(4, softmax)`.
+- **Parameters & Training Setup:** `101,764` trainable parameters, `0` non-trainable parameters. Trained with `Adam` (`lr=1e-3`), `sparse_categorical_crossentropy`, `validation_split=0.1`, `batch_size=64`, up to 10 epochs, and `EarlyStopping` (`monitor="val_loss"`, `patience=3`, `restore_best_weights=True`). No normalization or regularization layers were included, establishing a simple initial baseline.
 
-| Confusion Matrix | Loss Curve | Accuracy Curve |
-| :---: | :---: | :---: |
-| ![](model_1_cm.png) | ![](model_1_loss.png) | ![](model_1_accuracy.png) |
+#### Results
+
+**Training Dynamics (Loss and Accuracy)**  
+Trained across all 10 epochs on `14,400` training images without triggering `EarlyStopping`:
+- Validation loss decreased monotonically from `1.2975` to `1.1377`.
+- Training loss fell from `1.3353` to `1.1313`.
+- Training accuracy rose from `34.95%` to `49.45%`, and validation accuracy from `38.68%` to `47.92%`.
+- On the held-out test set (`N = 3,600`), Model 1 reached a test loss of **1.1304** and a test accuracy of **49.75%**.
+- The narrow train–validation accuracy gap (`1.53` percentage points at Epoch 10) and parallel loss trajectories indicate no overfitting, pointing instead to underfitting and limited representational capacity.
+
+| Loss Curve | Accuracy Curve |
+| :---: | :---: |
+| ![](model_1_loss.png) | ![](model_1_accuracy.png) |
+
+**Confusion Matrix and Classification Report**  
+Recall is highest for `sport_activities` (`633/961`, `65.9%`) and moderate for `work_activities` (`571/959`, `59.5%`), dropping for `social_activities` (`292/734`, `39.8%`) and `leisure_activities` (`295/946`, `31.2%`). Off-diagonal errors show pronounced spillover into `work_activities` (`359` leisure `37.9%`, `229` social `31.2%`, `174` sport `18.1%`), alongside cross-confusion between `leisure_activities` and `social_activities` (`222` leisure→social `23.5%`; `135` social→leisure `18.4%`). Over-prediction into `work_activities` depresses its precision to `42.84%`, whereas `sport_activities` leads on both precision (`73.43%`) and recall (`65.87%`).
+
+| Confusion Matrix |
+| :---: |
+| ![](model_1_cm.png) |
 
 | True \ Pred | Leisure | Social | Sport | Work |
-| --- | --- | --- | --- | --- |
+| --- | :---: | :---: | :---: | :---: |
 | **Leisure** | 295 (31.2%) | 222 (23.5%) | 70 (7.4%) | 359 (37.9%) |
 | **Social** | 135 (18.4%) | 292 (39.8%) | 78 (10.6%) | 229 (31.2%) |
 | **Sport** | 78 (8.1%) | 76 (7.9%) | 633 (65.9%) | 174 (18.1%) |
 | **Work** | 132 (13.8%) | 175 (18.2%) | 81 (8.4%) | 571 (59.5%) |
+
+| Activity Group | Precision | Recall | F1-Score | Support |
+| --- | :---: | :---: | :---: | :---: |
+| `leisure_activities` | 46.09% | 31.18% | 37.20% | 946 |
+| `social_activities` | 38.17% | 39.78% | 38.96% | 734 |
+| `sport_activities` | 73.43% | 65.87% | 69.45% | 961 |
+| `work_activities` | 42.84% | 59.54% | 49.83% | 959 |
+| **Accuracy** | | | **49.75%** | 3,600 |
+| **Macro avg** | 50.13% | 49.09% | 48.86% | 3,600 |
+| **Weighted avg** | 50.91% | 49.75% | 49.53% | 3,600 |
+
+#### Key Takeaways and Motivation for Model 2
+Model 1's overall test accuracy of `49.75%` is anchored primarily by `sport_activities` (`73.43%` precision, `65.87%` recall) and `work_activities` (`59.54%` recall). However, the low recall of `leisure_activities` (`31.18%`) and `social_activities` (`39.78%`), together with their strong spillover into `work_activities` (reducing its precision to `42.84%`), indicates insufficient spatial and contextual feature discrimination in the baseline architecture. Model 2 therefore introduces targeted architectural modifications aimed at capturing richer spatial cues to reduce cross-class confusion.
+```
+
+מוכנה שנעשה עכשיו את **Model 2** בדיוק באותו שלד?
 
 ### Model 2: `improved_same_conv4_bn_gap` (44.36% Test Acc, 1.2228 Loss)
 
