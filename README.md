@@ -1,7 +1,3 @@
-את צודקת לגמרי — כרונולוגית ועניינית הרבה יותר הגיוני לעבור מודל-מודל (`Model 1` → `Model 2` → `Model 3` → `Model 4`), ורק בסוף להציג את טבלת ההשוואה המלאה (`Model Evaluation & Performance Benchmarking`) ואת גרף ההשוואה, ואז את ה-`Key Findings`.
-
-שמרתי על הכל בבלוק אחד נוח להעתקה, הוספתי משפט ברור בסעיף ה-Dataset/Preprocessing שמדגיש שחלוקת ה-Train/Test זהה בכל ארבעת המודלים, והסרתי מקפים מיותרים.
-
 ```markdown
 # Human Activity Recognition from RGB Images: A Comparative Evaluation of CNN Architectures
 
