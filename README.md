@@ -1,6 +1,6 @@
 # Human Activity Recognition from RGB Images: A Comparative Evaluation of CNN Architectures
 
-An empirical Deep Learning research pipeline benchmarking four Convolutional Neural Network (CNN) architectures for four class Human Activity Recognition (HAR) from static RGB images (N = 18,000, Kaggle HAR dataset), progressing from from scratch CNNs to frozen and partially fine-tuned `MobileNetV2` transfer learning.
+An empirical Deep Learning research pipeline benchmarking four Convolutional Neural Network (CNN) architectures for four class Human Activity Recognition (HAR) from static RGB images (N = 18,000, [Kaggle HAR dataset](https://www.kaggle.com/datasets/wangboluo/harhuman-activity-recognition-dataset-with-label)), progressing from from scratch CNNs to frozen and partially fine-tuned `MobileNetV2` transfer learning.
 
 ![](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)
 ![](https://img.shields.io/badge/TensorFlow%20%2F%20Keras-CNN%20%26%20MobileNetV2-FF6F00?style=flat&logo=tensorflow&logoColor=white)
@@ -11,7 +11,7 @@ An empirical Deep Learning research pipeline benchmarking four Convolutional Neu
 
 ## Project Overview
 
-Automated Human Activity Recognition (HAR) from static images supports behavioral analytics across social media and wellness workflows by characterizing daily routines and work and rest balance. This study formulates HAR as a four class supervised RGB image classification task over the Kaggle HAR dataset (N = 18,000 images across 15 original action category labels consolidated into `sport_activities`, `work_activities`, `leisure_activities`, and `social_activities`), comparing generalization, training stability, and deployment trade offs across four CNN configurations.
+Automated Human Activity Recognition (HAR) from static images supports behavioral analytics across social media and wellness workflows by characterizing daily routines and work and rest balance. This study formulates HAR as a four class supervised RGB image classification task over the [Kaggle HAR dataset](https://www.kaggle.com/datasets/wangboluo/harhuman-activity-recognition-dataset-with-label) (N = 18,000 images across 15 original action category labels consolidated into `sport_activities`, `work_activities`, `leisure_activities`, and `social_activities`), comparing generalization, training stability, and deployment trade offs across four CNN configurations.
 
 ---
 
@@ -19,15 +19,14 @@ Automated Human Activity Recognition (HAR) from static images supports behaviora
 
     har-cnn-transfer-learning/
     ├── README.md                        # Repository overview, benchmarks & visual diagnostics
-    ├── HAR_Final_Project.ipynb          # End-to-end Google Colab notebook with saved outputs
-    ├── Deep_Learning_Final_Project.py   # Clean, reproducible training & evaluation script
-    ├── report.tex                       # Final Overleaf LaTeX academic report
+    ├── deep_learning_final_project.py   # Clean, reproducible training & evaluation script
+    ├── report.pdf                       # Final academic report (exported from Overleaf LaTeX)
     ├── model_1_loss.png                 # Model 1 training & validation loss curve
     ├── model_1_accuracy.png             # Model 1 training & validation accuracy curve
     ├── model_1_cm.png                   # Model 1 confusion matrix (counts & row recall %)
     ├── model_2_loss.png                 # Model 2 training & validation loss curve
     ├── model_2_accuracy.png             # Model 2 training & validation accuracy curve
-    ├── model 2 cm.png                   # Model 2 confusion matrix (counts & row recall %)
+    ├── model_2_cm.png                   # Model 2 confusion matrix (counts & row recall %)
     ├── model_3_loss.png                 # Model 3 training & validation loss curve
     ├── model_3_accuracy.png             # Model 3 training & validation accuracy curve
     ├── model_3_cm.png                   # Model 3 confusion matrix (counts & row recall %)
@@ -40,7 +39,7 @@ Automated Human Activity Recognition (HAR) from static images supports behaviora
 
 ## Dataset & Grouping Architecture
 
-The 15 original labels are nearly balanced (train mean ≈ 960, range 919–1,021; test mean ≈ 240, range 230–255) and are consolidated into four target groups via a reproducible stratified 80/20 partition (`SEED = 42`: 14,400 train / 3,600 test) on the 15 original labels. This exact same train and test split is held identical across all four evaluated models to ensure a controlled, leak-free comparison.
+Source dataset: [Kaggle HAR Dataset with Label](https://www.kaggle.com/datasets/wangboluo/harhuman-activity-recognition-dataset-with-label) (`archive.zip`). Because the raw archive is too large for GitHub, images and pre-saved CSV splits are not stored in the repository; the 15 original labels are consolidated into four target groups and split 80/20 stratified (`SEED = 42`: 14,400 train / 3,600 test) reproducibly during script execution. This exact same train and test split is held identical across all four evaluated models to ensure a controlled, leak-free comparison.
 
 | Target Group | Merged Original Labels (15) | Train (80%) | Test (20%) | Total Share |
 | --- | --- | :---: | :---: | :---: |
@@ -67,7 +66,9 @@ All four architectures were trained for up to 10 epochs with `Adam`, `sparse_cat
 
 ### Model 1: `baseline_cnn` (49.75% Test Acc, 1.1304 Loss)
 
-Trained across all 10 epochs without triggering `EarlyStopping` (narrow train and validation accuracy gap of 1.53 percentage points at Epoch 10), indicating underfitting rather than overfitting. Recall is strongest on `sport_activities` (65.9%) and moderate on `work_activities` (59.5%), while `leisure_activities` (31.2%) and `social_activities` (39.8%) suffer heavy spillover into `work_activities` (37.9% and 31.2%).
+- **Setup & Details:** From scratch CNN with 3 convolutional layers (`valid` padding), `batch_size=64`, `lr=1e-3`, 101,764 trainable parameters. Trained across all 10 epochs without triggering `EarlyStopping` (narrow train and validation accuracy gap of 1.53 percentage points at Epoch 10).
+- **Conclusions:** Clear underfitting rather than overfitting: the network captures coarse motion cues on `sport_activities` (65.9% recall) and moderate `work_activities` (59.5%), but `leisure_activities` (31.2%) and `social_activities` (39.8%) spill heavily into `work_activities` (37.9% and 31.2%).
+- **Goal for Next Model (Model 2):** Increase representational capacity and spatial retention (`same` padding, 4 conv blocks, `BatchNormalization`, `GlobalAveragePooling2D`, `batch_size=32`) to reduce underfitting.
 
 | Confusion Matrix | Loss Curve | Accuracy Curve |
 | :---: | :---: | :---: |
@@ -82,7 +83,9 @@ Trained across all 10 epochs without triggering `EarlyStopping` (narrow train an
 
 ### Model 2: `improved_same_conv4_bn_gap` (44.36% Test Acc, 1.2228 Loss)
 
-Adding depth, `BatchNormalization`, `GlobalAveragePooling2D`, and `batch_size=32` raised training accuracy to 52.37% but introduced sharp validation volatility (peaking at Epoch 5, spiking to `val_loss=2.6426` at Epoch 7, and halting at Epoch 8 with Epoch 5 weights restored). Mutual confusion across `leisure_activities`, `social_activities`, and `work_activities` lowered test accuracy below Model 1.
+- **Setup & Details:** 4 convolutional layers (`same` padding), `BatchNormalization`, `GlobalAveragePooling2D`, `batch_size=32`, `lr=1e-3`, 249,700 trainable parameters.
+- **Conclusions:** Raised training accuracy to 52.37%, yet introduced sharp validation volatility (peaking at Epoch 5, spiking to `val_loss=2.6426` at Epoch 7, and halting at Epoch 8 with Epoch 5 weights restored). Mutual confusion across `leisure_activities`, `social_activities`, and `work_activities` lowered test accuracy below Model 1.
+- **Goal for Next Model (Model 3):** Replace from scratch feature extraction with pretrained ImageNet representations (`MobileNetV2` frozen backbone) to overcome small-sample/high-variance training limits.
 
 | Confusion Matrix | Loss Curve | Accuracy Curve |
 | :---: | :---: | :---: |
@@ -97,7 +100,9 @@ Adding depth, `BatchNormalization`, `GlobalAveragePooling2D`, and `batch_size=32
 
 ### Model 3: `model_3_mobilenetv2_fe` (71.06% Test Acc, 0.6996 Loss)
 
-Freezing the ImageNet `MobileNetV2` backbone (`training=False`, 5,124 trainable parameters) delivered a large generalization jump over from scratch CNNs. `EarlyStopping` halted at Epoch 9 and restored Epoch 6 weights (`val_loss=0.7470`, `val_accuracy=69.86%`), reducing spillover into `work_activities` to 25.9% (`leisure_activities`) and 23.8% (`social_activities`).
+- **Setup & Details:** Frozen ImageNet `MobileNetV2` backbone (`training=False`, `batch_size=32`, `lr=1e-3`), 5,124 trainable classification-head parameters.
+- **Conclusions:** Delivered a major generalization jump over from scratch CNNs. `EarlyStopping` halted at Epoch 9 and restored Epoch 6 weights (`val_loss=0.7470`, `val_accuracy=69.86%`), reducing spillover into `work_activities` to 25.9% (`leisure_activities`) and 23.8% (`social_activities`).
+- **Goal for Next Model (Model 4):** Adapt high-level semantic filters to HAR nuances via controlled partial fine-tuning of the top 30 `MobileNetV2` layers with a low learning rate (`lr=1e-5`).
 
 | Confusion Matrix | Loss Curve | Accuracy Curve |
 | :---: | :---: | :---: |
@@ -112,7 +117,8 @@ Freezing the ImageNet `MobileNetV2` backbone (`training=False`, 5,124 trainable 
 
 ### Model 4: `model_4_mobilenetv2_ft` (75.64% Test Acc, 0.6236 Loss)
 
-Cloning Model 3 and fine-tuning the top 30 `MobileNetV2` layers (`lr=1e-5`, `BatchNormalization` kept frozen) achieved the strongest overall performance, balanced per class F1 scores (≥ 70.25%), Macro F1 of 75.52%, and Weighted F1 of 75.87%. Training accuracy rose to 90.28% by Epoch 10 against 75.00% validation accuracy, so `EarlyStopping` restored Epoch 8 weights (`val_loss=0.6749`) to contain upper layer overfitting.
+- **Setup & Details:** Cloned Model 3 and fine-tuned the top 30 `MobileNetV2` layers (`lr=1e-5`, `BatchNormalization` kept frozen), 1,515,844 trainable parameters.
+- **Conclusions:** Achieved the strongest overall performance, balanced per class F1 scores (≥ 70.25%), Macro F1 of 75.52%, and Weighted F1 of 75.87%. Training accuracy rose to 90.28% by Epoch 10 against 75.00% validation accuracy, so `EarlyStopping` restored Epoch 8 weights (`val_loss=0.6749`) to contain upper layer overfitting.
 
 | Confusion Matrix | Loss Curve | Accuracy Curve |
 | :---: | :---: | :---: |
@@ -139,7 +145,7 @@ Cloning Model 3 and fine-tuning the top 30 `MobileNetV2` layers (`lr=1e-5`, `Bat
 ### Per-Class Classification Report — Best Model (`model_4_mobilenetv2_ft`)
 
 | Activity Group | Precision | Recall | F1-Score | Support |
-| --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | :---: |
 | `leisure_activities` | 74.58% | 66.38% | 70.25% | 946 |
 | `social_activities` | 69.12% | 71.66% | 70.37% | 734 |
 | `sport_activities` | 94.95% | 86.16% | 90.34% | 961 |
@@ -166,15 +172,16 @@ Cloning Model 3 and fine-tuning the top 30 `MobileNetV2` layers (`lr=1e-5`, `Bat
 
 ## How to Run the Project
 
-1. **Obtain `archive.zip`** (Kaggle HAR dataset) and place it locally or in Google Drive (Colab upload fallback is included in the script/notebook).
-2. **Run in Colab or Python:**
-   - Notebook: `HAR_Final_Project.ipynb`
-   - Reproducible script: `Deep_Learning_Final_Project.py`
+1. **Download `archive.zip`** from the [Kaggle HAR dataset](https://www.kaggle.com/datasets/wangboluo/harhuman-activity-recognition-dataset-with-label) (not stored in GitHub due to file size limits) and place it in your Google Drive or upload it when prompted in Colab.
+2. **Run the Python script:**
+   `deep_learning_final_project.py` (generates the 4-group mapping, stratified 80/20 split with `SEED = 42`, model training, metrics, and plots).
 
 ---
 
 ## Author
 
-**Kerem Bar**  
-*Master's Student in Applied Data Science & AI Applications*  
+**Kerem Bar**
+
+*Master's Student in Applied Data Science & AI Applications*
+
 *Department of Information Science & Artificial Intelligence Applications, Bar-Ilan University*
