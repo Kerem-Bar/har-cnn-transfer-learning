@@ -258,7 +258,7 @@ Partially fine-tuning the upper `MobileNetV2` layers at `lr=1e-5` delivered the 
 | **Model 3** | `model_3_mobilenetv2_fe` (frozen backbone, `batch_size=32`, `lr=1e-3`) | 5,124 | 0.6996 | 71.06% | 70.31% | 70.95% |
 | **Model 4** | `model_4_mobilenetv2_ft` (top 30 layers, `batch_size=32`, `lr=1e-5`) | 1,515,844 | 0.6236 | 75.64% | 75.52% | 75.87% |
 
-### Per-Class Classification Report — Best Model (`model_4_mobilenetv2_ft`)
+### Per-Class Classification Report - Best Model (`model_4_mobilenetv2_ft`)
 
 | Activity Group | Precision | Recall | F1-Score | Support |
 | --- | :---: | :---: | :---: | :---: |
