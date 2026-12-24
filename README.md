@@ -17,27 +17,24 @@ Automated Human Activity Recognition (HAR) from static images supports behaviora
 
 ## Repository Structure
 
-```text
-har-cnn-transfer-learning/
-├── README.md                        # Repository overview, benchmarks & visual diagnostics
-├── HAR_Final_Project.ipynb          # End-to-end Google Colab notebook with saved outputs
-├── deep_learning_final_project.py   # Clean, reproducible training & evaluation script
-├── report.tex                       # Final Overleaf LaTeX academic report
-├── model_1_loss.png                 # Model 1 training & validation loss curve
-├── model_1_accuracy.png             # Model 1 training & validation accuracy curve
-├── model_1_cm.png                   # Model 1 confusion matrix (counts & row recall %)
-├── model_2_loss.png                 # Model 2 training & validation loss curve
-├── model_2_accuracy.png             # Model 2 training & validation accuracy curve
-├── model_2_cm.png                   # Model 2 confusion matrix (counts & row recall %)
-├── model_3_loss.png                 # Model 3 training & validation loss curve
-├── model_3_accuracy.png             # Model 3 training & validation accuracy curve
-├── model_3_cm.png                   # Model 3 confusion matrix (counts & row recall %)
-├── model_4_loss.png                 # Model 4 training & validation loss curve
-├── model_4_accuracy.png             # Model 4 training & validation accuracy curve
-├── model_4_cm.png                   # Model 4 confusion matrix (counts & row recall %)
-└── models_comparison.png            # Cross-model Test Accuracy & Macro F1 bar chart
-
-```
+    har-cnn-transfer-learning/
+    ├── README.md                        # Repository overview, benchmarks & visual diagnostics
+    ├── HAR_Final_Project.ipynb          # End-to-end Google Colab notebook with saved outputs
+    ├── Deep_Learning_Final_Project.py   # Clean, reproducible training & evaluation script
+    ├── report.tex                       # Final Overleaf LaTeX academic report
+    ├── model_1_loss.png                 # Model 1 training & validation loss curve
+    ├── model_1_accuracy.png             # Model 1 training & validation accuracy curve
+    ├── model_1_cm.png                   # Model 1 confusion matrix (counts & row recall %)
+    ├── model_2_loss.png                 # Model 2 training & validation loss curve
+    ├── model_2_accuracy.png             # Model 2 training & validation accuracy curve
+    ├── model 2 cm.png                   # Model 2 confusion matrix (counts & row recall %)
+    ├── model_3_loss.png                 # Model 3 training & validation loss curve
+    ├── model_3_accuracy.png             # Model 3 training & validation accuracy curve
+    ├── model_3_cm.png                   # Model 3 confusion matrix (counts & row recall %)
+    ├── model_4_loss.png                 # Model 4 training & validation loss curve
+    ├── model_4_accuracy.png             # Model 4 training & validation accuracy curve
+    ├── model_4_cm.png                   # Model 4 confusion matrix (counts & row recall %)
+    └── models_comparison.png            # Cross-model Test Accuracy & Macro F1 bar chart
 
 ---
 
@@ -46,7 +43,7 @@ har-cnn-transfer-learning/
 The 15 original labels are nearly balanced (train mean ≈ 960, range 919–1,021; test mean ≈ 240, range 230–255) and are consolidated into four target groups via a reproducible stratified 80/20 partition (`SEED = 42`: 14,400 train / 3,600 test) on the 15 original labels. This exact same train and test split is held identical across all four evaluated models to ensure a controlled, leak-free comparison.
 
 | Target Group | Merged Original Labels (15) | Train (80%) | Test (20%) | Total Share |
-| --- | --- | --- | --- | --- |
+| --- | --- | :---: | :---: | :---: |
 | `sport_activities` | `running`, `cycling`, `dancing`, `fighting` | 3,840 | 961 | 4,801 (26.7%) |
 | `work_activities` | `using_laptop`, `sitting`, `texting`, `calling` | 3,836 | 959 | 4,795 (26.6%) |
 | `leisure_activities` | `sleeping`, `eating`, `drinking`, `listening_to_music` | 3,787 | 946 | 4,733 (26.3%) |
@@ -57,10 +54,10 @@ The 15 original labels are nearly balanced (train mean ≈ 960, range 919–1,02
 
 ## Preprocessing & Scaling Isolation
 
-* **Integrity Audit:** Across all 18,000 images, confirmed 0 corrupted files, consistent RGB color mode, and 606 unique resolutions (most frequent: (275, 183) with 4,344 images and (300, 168) with 1,446 images).
-* **Leak-Free Partitioning:** Metadata from train and test splits was consolidated, mapped to the four target groups, and split 80/20 stratified on the 15 original labels prior to pixel level transformations. The exact same sample indices are used for every model.
-* **Models 1–2 (`X_train_norm`, `X_test_norm`):** Verified RGB, resized to 128x128, cast to `float32`, normalized per channel to [0.0, 1.0] (division by 255.0), paired with `int64` targets `y_train` and `y_test`.
-* **Models 3–4 (`X_train_m3`, `X_test_m3`):** Derived from raw scale via `MobileNetV2` `preprocess_input` to [-1.0, 1.0], keeping the [0, 1] arrays untouched for controlled comparison.
+- **Integrity Audit:** Across all 18,000 images, confirmed 0 corrupted files, consistent RGB color mode, and 606 unique resolutions (most frequent: (275, 183) with 4,344 images and (300, 168) with 1,446 images).
+- **Leak-Free Partitioning:** Metadata from train and test splits was consolidated, mapped to the four target groups, and split 80/20 stratified on the 15 original labels prior to pixel level transformations. The exact same sample indices are used for every model.
+- **Models 1–2 (`X_train_norm`, `X_test_norm`):** Verified RGB, resized to 128x128, cast to `float32`, normalized per channel to [0.0, 1.0] (division by 255.0), paired with `int64` targets `y_train` and `y_test`.
+- **Models 3–4 (`X_train_m3`, `X_test_m3`):** Derived from raw scale via `MobileNetV2` `preprocess_input` to [-1.0, 1.0], keeping the [0, 1] arrays untouched for controlled comparison.
 
 ---
 
@@ -73,8 +70,8 @@ All four architectures were trained for up to 10 epochs with `Adam`, `sparse_cat
 Trained across all 10 epochs without triggering `EarlyStopping` (narrow train and validation accuracy gap of 1.53 percentage points at Epoch 10), indicating underfitting rather than overfitting. Recall is strongest on `sport_activities` (65.9%) and moderate on `work_activities` (59.5%), while `leisure_activities` (31.2%) and `social_activities` (39.8%) suffer heavy spillover into `work_activities` (37.9% and 31.2%).
 
 | Confusion Matrix | Loss Curve | Accuracy Curve |
-| --- | --- | --- |
-|  |  |  |
+| :---: | :---: | :---: |
+| ![](model_1_cm.png) | ![](model_1_loss.png) | ![](model_1_accuracy.png) |
 
 | True \ Pred | Leisure | Social | Sport | Work |
 | --- | --- | --- | --- | --- |
@@ -88,8 +85,8 @@ Trained across all 10 epochs without triggering `EarlyStopping` (narrow train an
 Adding depth, `BatchNormalization`, `GlobalAveragePooling2D`, and `batch_size=32` raised training accuracy to 52.37% but introduced sharp validation volatility (peaking at Epoch 5, spiking to `val_loss=2.6426` at Epoch 7, and halting at Epoch 8 with Epoch 5 weights restored). Mutual confusion across `leisure_activities`, `social_activities`, and `work_activities` lowered test accuracy below Model 1.
 
 | Confusion Matrix | Loss Curve | Accuracy Curve |
-| --- | --- | --- |
-|  |  |  |
+| :---: | :---: | :---: |
+| ![](model%202%20cm.png) | ![](model_2_loss.png) | ![](model_2_accuracy.png) |
 
 | True \ Pred | Leisure | Social | Sport | Work |
 | --- | --- | --- | --- | --- |
@@ -103,8 +100,8 @@ Adding depth, `BatchNormalization`, `GlobalAveragePooling2D`, and `batch_size=32
 Freezing the ImageNet `MobileNetV2` backbone (`training=False`, 5,124 trainable parameters) delivered a large generalization jump over from scratch CNNs. `EarlyStopping` halted at Epoch 9 and restored Epoch 6 weights (`val_loss=0.7470`, `val_accuracy=69.86%`), reducing spillover into `work_activities` to 25.9% (`leisure_activities`) and 23.8% (`social_activities`).
 
 | Confusion Matrix | Loss Curve | Accuracy Curve |
-| --- | --- | --- |
-|  |  |  |
+| :---: | :---: | :---: |
+| ![](model_3_cm.png) | ![](model_3_loss.png) | ![](model_3_accuracy.png) |
 
 | True \ Pred | Leisure | Social | Sport | Work |
 | --- | --- | --- | --- | --- |
@@ -118,8 +115,8 @@ Freezing the ImageNet `MobileNetV2` backbone (`training=False`, 5,124 trainable 
 Cloning Model 3 and fine-tuning the top 30 `MobileNetV2` layers (`lr=1e-5`, `BatchNormalization` kept frozen) achieved the strongest overall performance, balanced per class F1 scores (≥ 70.25%), Macro F1 of 75.52%, and Weighted F1 of 75.87%. Training accuracy rose to 90.28% by Epoch 10 against 75.00% validation accuracy, so `EarlyStopping` restored Epoch 8 weights (`val_loss=0.6749`) to contain upper layer overfitting.
 
 | Confusion Matrix | Loss Curve | Accuracy Curve |
-| --- | --- | --- |
-|  |  |  |
+| :---: | :---: | :---: |
+| ![](model_4_cm.png) | ![](model_4_loss.png) | ![](model_4_accuracy.png) |
 
 | True \ Pred | Leisure | Social | Sport | Work |
 | --- | --- | --- | --- | --- |
@@ -133,7 +130,7 @@ Cloning Model 3 and fine-tuning the top 30 `MobileNetV2` layers (`lr=1e-5`, `Bat
 ## Model Evaluation & Performance Benchmarking
 
 | Model | Name / Approach | Trainable Params | Test Loss | Test Acc | Macro F1 | Weighted F1 |
-| --- | --- | --- | --- | --- | --- | --- |
+| --- | --- | :---: | :---: | :---: | :---: | :---: |
 | **Model 1** | `baseline_cnn` (3x Conv `valid`, `batch_size=64`, `lr=1e-3`) | 101,764 | 1.1304 | 49.75% | 48.86% | 49.53% |
 | **Model 2** | `improved_same_conv4_bn_gap` (4x Conv `same` + BN + GAP, `batch_size=32`, `lr=1e-3`) | 249,700 | 1.2228 | 44.36% | 44.00% | 44.64% |
 | **Model 3** | `model_3_mobilenetv2_fe` (frozen backbone, `batch_size=32`, `lr=1e-3`) | 5,124 | 0.6996 | 71.06% | 70.31% | 70.95% |
@@ -151,19 +148,19 @@ Cloning Model 3 and fine-tuning the top 30 `MobileNetV2` layers (`lr=1e-5`, `Bat
 ### Cross-Model Summary Chart
 
 | Cross-Model Comparison |
-| --- |
-|  |
+| :---: |
+| ![](models_comparison.png) |
 | *Test Accuracy (%) and Macro F1 (%) across Models 1–4 on the held-out test set (N = 3,600).* |
 
 ---
 
 ## Key Findings, Limitations & Future Work
 
-* **From Scratch Ceiling:** Models 1 and 2 remained below 50% test accuracy (underfitting in Model 1; sharp validation volatility up to `val_loss=2.6426` at Epoch 7 in Model 2).
-* **Transfer Learning Gains:** Freezing `MobileNetV2` lifted accuracy to 71.06%, and partial fine-tuning of the top 30 layers (`lr=1e-5`) reached 75.64% (`test_loss=0.6236`, Macro F1 75.52%, Weighted F1 75.87%), with `EarlyStopping` mitigating late epoch overfitting (90.28% train vs. 75.00% val accuracy at Epoch 10).
-* **Semantic Overlap:** Seated postures across `work_activities`, `leisure_activities`, and `social_activities` likely explain the residual spillover (23.5% and 17.0% into `work_activities` in Model 4).
-* **Future Directions:** Alternative backbones (`EfficientNet`, `ConvNeXt`), gradual unfreezing, data augmentation, richer object detection or semantic segmentation annotations, and overlap aware tuning.
-* **Deployment & Governance:** Not recommended as a standalone high stakes or clinical system; viable only as a confidence gated MVP with human review, opt-in consent, data minimization, anonymization, and access, retention, and audit rules.
+- **From Scratch Ceiling:** Models 1 and 2 remained below 50% test accuracy (underfitting in Model 1; sharp validation volatility up to `val_loss=2.6426` at Epoch 7 in Model 2).
+- **Transfer Learning Gains:** Freezing `MobileNetV2` lifted accuracy to 71.06%, and partial fine-tuning of the top 30 layers (`lr=1e-5`) reached 75.64% (`test_loss=0.6236`, Macro F1 75.52%, Weighted F1 75.87%), with `EarlyStopping` mitigating late epoch overfitting (90.28% train vs. 75.00% val accuracy at Epoch 10).
+- **Semantic Overlap:** Seated postures across `work_activities`, `leisure_activities`, and `social_activities` likely explain the residual spillover (23.5% and 17.0% into `work_activities` in Model 4).
+- **Future Directions:** Alternative backbones (`EfficientNet`, `ConvNeXt`), gradual unfreezing, data augmentation, richer object detection or semantic segmentation annotations, and overlap aware tuning.
+- **Deployment & Governance:** Not recommended as a standalone high stakes or clinical system; viable only as a confidence gated MVP with human review, opt-in consent, data minimization, anonymization, and access, retention, and audit rules.
 
 ---
 
@@ -171,21 +168,13 @@ Cloning Model 3 and fine-tuning the top 30 `MobileNetV2` layers (`lr=1e-5`, `Bat
 
 1. **Obtain `archive.zip`** (Kaggle HAR dataset) and place it locally or in Google Drive (Colab upload fallback is included in the script/notebook).
 2. **Run in Colab or Python:**
-* Notebook: `HAR_Final_Project.ipynb`
-* Reproducible script: `deep_learning_final_project.py`
-
-
+   - Notebook: `HAR_Final_Project.ipynb`
+   - Reproducible script: `Deep_Learning_Final_Project.py`
 
 ---
 
 ## Author
 
-**Kerem Bar**
-
-*Master's Student in Applied Data Science & AI Applications*
-
+**Kerem Bar**  
+*Master's Student in Applied Data Science & AI Applications*  
 *Department of Information Science & Artificial Intelligence Applications, Bar-Ilan University*
-
-```
-
-```
