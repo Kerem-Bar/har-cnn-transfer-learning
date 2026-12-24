@@ -1,3 +1,8 @@
+את צודקת לגמרי — כרונולוגית ועניינית הרבה יותר הגיוני לעבור מודל-מודל (`Model 1` → `Model 2` → `Model 3` → `Model 4`), ורק בסוף להציג את טבלת ההשוואה המלאה (`Model Evaluation & Performance Benchmarking`) ואת גרף ההשוואה, ואז את ה-`Key Findings`.
+
+שמרתי על הכל בבלוק אחד נוח להעתקה, הוספתי משפט ברור בסעיף ה-Dataset/Preprocessing שמדגיש שחלוקת ה-Train/Test זהה בכל ארבעת המודלים, והסרתי מקפים מיותרים.
+
+```markdown
 # Human Activity Recognition from RGB Images: A Comparative Evaluation of CNN Architectures
 
 An empirical Deep Learning research pipeline benchmarking four Convolutional Neural Network (CNN) architectures for four class Human Activity Recognition (HAR) from static RGB images (N = 18,000, Kaggle HAR dataset), progressing from from scratch CNNs to frozen and partially fine-tuned `MobileNetV2` transfer learning.
@@ -43,7 +48,7 @@ har-cnn-transfer-learning/
 
 ## Dataset & Grouping Architecture
 
-The 15 original labels are nearly balanced (train mean ≈ 960, range 919–1,021; test mean ≈ 240, range 230–255) and are consolidated into four target groups via a reproducible stratified 80/20 partition (`SEED = 42`: 14,400 train / 3,600 test) on the 15 original labels.
+The 15 original labels are nearly balanced (train mean ≈ 960, range 919–1,021; test mean ≈ 240, range 230–255) and are consolidated into four target groups via a reproducible stratified 80/20 partition (`SEED = 42`: 14,400 train / 3,600 test) on the 15 original labels. This exact same train and test split is held identical across all four evaluated models to ensure a controlled, leak-free comparison.
 
 | Target Group | Merged Original Labels (15) | Train (80%) | Test (20%) | Total Share |
 | --- | --- | --- | --- | --- |
@@ -58,15 +63,79 @@ The 15 original labels are nearly balanced (train mean ≈ 960, range 919–1,02
 ## Preprocessing & Scaling Isolation
 
 * **Integrity Audit:** Across all 18,000 images, confirmed 0 corrupted files, consistent RGB color mode, and 606 unique resolutions (most frequent: (275, 183) with 4,344 images and (300, 168) with 1,446 images).
-* **Leak-Free Partitioning:** Metadata from train and test splits was consolidated, mapped to the four target groups, and split 80/20 stratified on the 15 original labels prior to pixel level transformations.
+* **Leak-Free Partitioning:** Metadata from train and test splits was consolidated, mapped to the four target groups, and split 80/20 stratified on the 15 original labels prior to pixel level transformations. The exact same sample indices are used for every model.
 * **Models 1–2 (`X_train_norm`, `X_test_norm`):** Verified RGB, resized to 128x128, cast to `float32`, normalized per channel to [0.0, 1.0] (division by 255.0), paired with `int64` targets `y_train` and `y_test`.
 * **Models 3–4 (`X_train_m3`, `X_test_m3`):** Derived from raw scale via `MobileNetV2` `preprocess_input` to [-1.0, 1.0], keeping the [0, 1] arrays untouched for controlled comparison.
 
 ---
 
-## Model Evaluation & Performance Benchmarking
+## Model-by-Model Findings & Visual Diagnostics
 
 All four architectures were trained for up to 10 epochs with `Adam`, `sparse_categorical_crossentropy`, `validation_split=0.1`, and `EarlyStopping` (`monitor="val_loss"`, `patience=3`, `restore_best_weights=True`).
+
+### Model 1: `baseline_cnn` (49.75% Test Acc, 1.1304 Loss)
+
+Trained across all 10 epochs without triggering `EarlyStopping` (narrow train and validation accuracy gap of 1.53 percentage points at Epoch 10), indicating underfitting rather than overfitting. Recall is strongest on `sport_activities` (65.9%) and moderate on `work_activities` (59.5%), while `leisure_activities` (31.2%) and `social_activities` (39.8%) suffer heavy spillover into `work_activities` (37.9% and 31.2%).
+
+| Confusion Matrix | Loss Curve | Accuracy Curve |
+| --- | --- | --- |
+|  |  |  |
+
+| True \ Pred | Leisure | Social | Sport | Work |
+| --- | --- | --- | --- | --- |
+| **Leisure** | 295 (31.2%) | 222 (23.5%) | 70 (7.4%) | 359 (37.9%) |
+| **Social** | 135 (18.4%) | 292 (39.8%) | 78 (10.6%) | 229 (31.2%) |
+| **Sport** | 78 (8.1%) | 76 (7.9%) | 633 (65.9%) | 174 (18.1%) |
+| **Work** | 132 (13.8%) | 175 (18.2%) | 81 (8.4%) | 571 (59.5%) |
+
+### Model 2: `improved_same_conv4_bn_gap` (44.36% Test Acc, 1.2228 Loss)
+
+Adding depth, `BatchNormalization`, `GlobalAveragePooling2D`, and `batch_size=32` raised training accuracy to 52.37% but introduced sharp validation volatility (peaking at Epoch 5, spiking to `val_loss=2.6426` at Epoch 7, and halting at Epoch 8 with Epoch 5 weights restored). Mutual confusion across `leisure_activities`, `social_activities`, and `work_activities` lowered test accuracy below Model 1.
+
+| Confusion Matrix | Loss Curve | Accuracy Curve |
+| --- | --- | --- |
+|  |  |  |
+
+| True \ Pred | Leisure | Social | Sport | Work |
+| --- | --- | --- | --- | --- |
+| **Leisure** | 331 (35.0%) | 224 (23.7%) | 38 (4.0%) | 353 (37.3%) |
+| **Social** | 229 (31.2%) | 231 (31.5%) | 48 (6.5%) | 226 (30.8%) |
+| **Sport** | 274 (28.5%) | 16 (1.7%) | 432 (45.0%) | 239 (24.9%) |
+| **Work** | 199 (20.8%) | 126 (13.1%) | 31 (3.2%) | 603 (62.9%) |
+
+### Model 3: `model_3_mobilenetv2_fe` (71.06% Test Acc, 0.6996 Loss)
+
+Freezing the ImageNet `MobileNetV2` backbone (`training=False`, 5,124 trainable parameters) delivered a large generalization jump over from scratch CNNs. `EarlyStopping` halted at Epoch 9 and restored Epoch 6 weights (`val_loss=0.7470`, `val_accuracy=69.86%`), reducing spillover into `work_activities` to 25.9% (`leisure_activities`) and 23.8% (`social_activities`).
+
+| Confusion Matrix | Loss Curve | Accuracy Curve |
+| --- | --- | --- |
+|  |  |  |
+
+| True \ Pred | Leisure | Social | Sport | Work |
+| --- | --- | --- | --- | --- |
+| **Leisure** | 591 (62.5%) | 93 (9.8%) | 17 (1.8%) | 245 (25.9%) |
+| **Social** | 121 (16.5%) | 401 (54.6%) | 37 (5.0%) | 175 (23.8%) |
+| **Sport** | 50 (5.2%) | 30 (3.1%) | 846 (88.0%) | 35 (3.6%) |
+| **Work** | 130 (13.6%) | 68 (7.1%) | 41 (4.3%) | 720 (75.1%) |
+
+### Model 4: `model_4_mobilenetv2_ft` (75.64% Test Acc, 0.6236 Loss)
+
+Cloning Model 3 and fine-tuning the top 30 `MobileNetV2` layers (`lr=1e-5`, `BatchNormalization` kept frozen) achieved the strongest overall performance, balanced per class F1 scores (≥ 70.25%), Macro F1 of 75.52%, and Weighted F1 of 75.87%. Training accuracy rose to 90.28% by Epoch 10 against 75.00% validation accuracy, so `EarlyStopping` restored Epoch 8 weights (`val_loss=0.6749`) to contain upper layer overfitting.
+
+| Confusion Matrix | Loss Curve | Accuracy Curve |
+| --- | --- | --- |
+|  |  |  |
+
+| True \ Pred | Leisure | Social | Sport | Work |
+| --- | --- | --- | --- | --- |
+| **Leisure** | 628 (66.4%) | 87 (9.2%) | 9 (1.0%) | 222 (23.5%) |
+| **Social** | 67 (9.1%) | 526 (71.7%) | 16 (2.2%) | 125 (17.0%) |
+| **Sport** | 40 (4.2%) | 56 (5.8%) | 828 (86.2%) | 37 (3.9%) |
+| **Work** | 107 (11.2%) | 92 (9.6%) | 19 (2.0%) | 741 (77.3%) |
+
+---
+
+## Model Evaluation & Performance Benchmarking
 
 | Model | Name / Approach | Trainable Params | Test Loss | Test Acc | Macro F1 | Weighted F1 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -84,69 +153,12 @@ All four architectures were trained for up to 10 epochs with `Adam`, `sparse_cat
 | `sport_activities` | 94.95% | 86.16% | 90.34% | 961 |
 | `work_activities` | 65.87% | 77.27% | 71.11% | 959 |
 
----
+### Cross-Model Summary Chart
 
-## Confusion Matrix Summaries (Test Set, N = 3,600)
-
-Each cell below shows `raw_count (row_recall%)` corresponding to `model_1_cm.png` through `model_4_cm.png`:
-
-### Model 1 (`baseline_cnn`)
-
-| True \ Pred | Leisure | Social | Sport | Work |
-| --- | --- | --- | --- | --- |
-| **Leisure** | 295 (31.2%) | 222 (23.5%) | 70 (7.4%) | 359 (37.9%) |
-| **Social** | 135 (18.4%) | 292 (39.8%) | 78 (10.6%) | 229 (31.2%) |
-| **Sport** | 78 (8.1%) | 76 (7.9%) | 633 (65.9%) | 174 (18.1%) |
-| **Work** | 132 (13.8%) | 175 (18.2%) | 81 (8.4%) | 571 (59.5%) |
-
-### Model 2 (`improved_same_conv4_bn_gap`)
-
-| True \ Pred | Leisure | Social | Sport | Work |
-| --- | --- | --- | --- | --- |
-| **Leisure** | 331 (35.0%) | 224 (23.7%) | 38 (4.0%) | 353 (37.3%) |
-| **Social** | 229 (31.2%) | 231 (31.5%) | 48 (6.5%) | 226 (30.8%) |
-| **Sport** | 274 (28.5%) | 16 (1.7%) | 432 (45.0%) | 239 (24.9%) |
-| **Work** | 199 (20.8%) | 126 (13.1%) | 31 (3.2%) | 603 (62.9%) |
-
-### Model 3 (`model_3_mobilenetv2_fe`)
-
-| True \ Pred | Leisure | Social | Sport | Work |
-| --- | --- | --- | --- | --- |
-| **Leisure** | 591 (62.5%) | 93 (9.8%) | 17 (1.8%) | 245 (25.9%) |
-| **Social** | 121 (16.5%) | 401 (54.6%) | 37 (5.0%) | 175 (23.8%) |
-| **Sport** | 50 (5.2%) | 30 (3.1%) | 846 (88.0%) | 35 (3.6%) |
-| **Work** | 130 (13.6%) | 68 (7.1%) | 41 (4.3%) | 720 (75.1%) |
-
-### Model 4 (`model_4_mobilenetv2_ft`)
-
-| True \ Pred | Leisure | Social | Sport | Work |
-| --- | --- | --- | --- | --- |
-| **Leisure** | 628 (66.4%) | 87 (9.2%) | 9 (1.0%) | 222 (23.5%) |
-| **Social** | 67 (9.1%) | 526 (71.7%) | 16 (2.2%) | 125 (17.0%) |
-| **Sport** | 40 (4.2%) | 56 (5.8%) | 828 (86.2%) | 37 (3.9%) |
-| **Work** | 107 (11.2%) | 92 (9.6%) | 19 (2.0%) | 741 (77.3%) |
-
----
-
-## Visualizations Highlights (13 Figures)
-
-| Cross-Model Comparison | Model 1 CM | Model 2 CM |
-| --- | --- | --- |
-|  |  |  |
-| *Test accuracy & Macro F1 across Models 1–4.* | *Baseline CNN (49.75% acc).* | *Deeper BN + GAP (44.36% acc).* |
-
-| Model 3 CM | Model 4 CM | Model 4 Loss Curve |
-| --- | --- | --- |
-|  |  |  |
-| *Frozen MobileNetV2 (71.06% acc).* | *Partial FT top 30 (75.64% acc).* | *Restored Epoch 8 weights via EarlyStopping.* |
-
-| Model 1 Curves | Model 2 Curves | Model 3 Curves |
-| --- | --- | --- |
-|   |   |   |
-
-| Model 4 Accuracy Curve |
+| Cross-Model Comparison |
 | --- |
 |  |
+| *Test Accuracy (%) and Macro F1 (%) across Models 1–4 on the held-out test set (N = 3,600).* |
 
 ---
 
