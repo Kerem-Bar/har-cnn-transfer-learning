@@ -114,7 +114,6 @@ Recall is highest for `sport_activities` (`633/961`, `65.9%`) and moderate for `
 Model 1's overall test accuracy of `49.75%` is anchored primarily by `sport_activities` (`73.43%` precision, `65.87%` recall) and `work_activities` (`59.54%` recall). However, the low recall of `leisure_activities` (`31.18%`) and `social_activities` (`39.78%`), together with their strong spillover into `work_activities` (reducing its precision to `42.84%`), indicates insufficient spatial and contextual feature discrimination in the baseline architecture. Model 2 therefore introduces targeted architectural modifications aimed at capturing richer spatial cues to reduce cross-class confusion.
 ```
 
-מוכנה שנעשה עכשיו את **Model 2** בדיוק באותו שלד?
 
 ### Model 2: `improved_same_conv4_bn_gap` (44.36% Test Acc, 1.2228 Loss)
 
